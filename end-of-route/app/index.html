@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2e7d32">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="End of Route">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>End of Route — Turning Trash to Treasure (Donation Demo)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #f4f6f0; color: #22301c; padding: 16px; max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 24px; margin-bottom: 2px; }
+  .tag { color: #4a6741; font-style: italic; margin-bottom: 12px; }
+  .banner { background: #fff3cd; border: 1px solid #d9a400; border-radius: 8px; padding: 10px 12px; font-size: 14px; margin-bottom: 16px; }
+  .card { background: #fff; border: 1px solid #d5ddcb; border-radius: 10px; padding: 14px; margin-bottom: 16px; }
+  .card h2 { font-size: 17px; margin-bottom: 10px; color: #2e4a26; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 8px 0 4px; }
+  input, select { width: 100%; padding: 9px; border: 1px solid #b9c6ac; border-radius: 6px; font-size: 15px; }
+  button { background: #2e7d32; color: #fff; border: none; border-radius: 8px; padding: 11px 16px; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 10px; }
+  button.secondary { background: #607d8b; }
+  button.warn { background: #b71c1c; }
+  button.small { padding: 6px 10px; font-size: 13px; margin-top: 0; }
+  .item-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .item-btn { background: #eef4e6; color: #22301c; border: 2px solid #b9c6ac; text-align: left; padding: 10px; margin-top: 0; }
+  .item-btn.selected { border-color: #2e7d32; background: #dcedc8; }
+  .item-btn small { display: block; font-weight: 400; color: #55684c; margin-top: 2px; }
+  .math { background: #f1f8e9; border-radius: 8px; padding: 10px 12px; margin-top: 10px; font-size: 15px; line-height: 1.5; }
+  .math .gain { color: #2e7d32; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { border-bottom: 1px solid #e0e6d8; padding: 6px 4px; text-align: left; }
+  .totals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+  .total-box { background: #f1f8e9; border-radius: 8px; padding: 10px; text-align: center; }
+  .total-box .num { font-size: 20px; font-weight: 700; color: #2e4a26; }
+  .total-box .lbl { font-size: 12px; color: #55684c; }
+  .statement { background: #fafafa; border: 1px dashed #90a482; border-radius: 8px; padding: 12px; font-size: 14px; line-height: 1.55; white-space: pre-wrap; margin-top: 10px; }
+  .hidden { display: none; }
+  .site { padding: 8px 10px; border: 1px solid #d5ddcb; border-radius: 8px; margin-top: 6px; cursor: pointer; }
+  .site.selected { border-color: #2e7d32; background: #dcedc8; }
+  .site small { color: #55684c; }
+  .entry { display: flex; gap: 10px; align-items: center; border: 1px solid #d5ddcb; border-radius: 8px; padding: 8px; margin-top: 8px; }
+  .entry img { width: 52px; height: 52px; object-fit: cover; border-radius: 6px; }
+  .entry .txt { flex: 1; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>🥦 End of Route</h1>
+<p class="tag">Turning trash to treasure. "Good enough to sell is good enough to donate."</p>
+<div class="banner"><strong>TRIAL DEMO</strong> — built for managers to try. All companies, products, food banks, and distances below are <strong>sample data</strong>. Nothing here connects to any real company system yet; the Export button produces the file a real system would import.</div>
+
+<div class="card">
+  <h2>1. Add items to this donation</h2>
+  <p style="font-size:14px;">Tap an item (that's the barcode scan — the cost and sell price are already in the catalog, nobody writes numbers down), set how many, take its picture, and add it. One picture per item — the picture is the receipt. A donation can hold as many items as the driver is carrying.</p>
+  <div class="item-grid" id="itemGrid"></div>
+  <div style="margin-top:12px;border-top:1px solid #e0e6d8;padding-top:10px;">
+    <p style="font-size:14px;"><strong>Your company's own items:</strong> every company carries different products, so the company loads its own catalog ONCE — the item's name, its code number, what it cost, and what it sells for. Every style is its own entry: the chef salads, the Cobb salads, each kind of burrito. From then on the driver just scans or taps. Nobody types numbers on a donation.</p>
+    <label>Item name</label>
+    <input id="newItemName" placeholder="e.g. Coffee creamer — case">
+    <label>Code / barcode number</label>
+    <input id="newItemBarcode" placeholder="e.g. 200111">
+    <label>Cost (what the company paid)</label>
+    <input id="newItemCost" type="number" step="0.01" min="0" placeholder="e.g. 24.00">
+    <label>Sells for</label>
+    <input id="newItemSell" type="number" step="0.01" min="0" placeholder="e.g. 40.00">
+    <label>How many in a case / pack (1 if it is sold singly)</label>
+    <input id="newItemPer" type="number" step="1" min="1" placeholder="e.g. 12">
+    <label>Weight (lb)</label>
+    <input id="newItemLbs" type="number" step="1" min="0" placeholder="e.g. 20">
+    <button class="secondary" onclick="addItem()">Add item to the catalog</button>
+  </div>
+  <label>Quantity</label>
+  <input id="qty" type="number" value="1" min="1">
+  <label>Count by</label>
+  <select id="countBy">
+    <option value="case">Whole case / pack</option>
+    <option value="each">Single items — the driver pulled loose ones</option>
+  </select>
+  <label>Best-by date (optional)</label>
+  <input id="bestBy" type="date">
+  <div class="math" id="mathBox">Pick an item to see the numbers.</div>
+  <label>Picture of this item — the picture IS the receipt</label>
+  <p style="font-size:13px;color:#55684c;">One picture of the whole case is fine, or one picture per container — the pricing comes out the same either way. Two ways to get it in:</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <button type="button" onclick="document.getElementById('itemPhotoCam').click()">📷 Take picture</button>
+    <button type="button" class="secondary" onclick="document.getElementById('itemPhotoFile').click()">📁 Upload a photo</button>
+  </div>
+  <input type="file" id="itemPhotoCam" accept="image/*" capture="environment" style="display:none;" onchange="handlePhoto(this, 'item')">
+  <input type="file" id="itemPhotoFile" accept="image/*" style="display:none;" onchange="handlePhoto(this, 'item')">
+  <img id="itemPhotoPreview" class="hidden" style="max-width:160px;border-radius:8px;margin-top:8px;">
+  <button onclick="addEntry()">Add this item to the donation</button>
+  <div id="entryList"></div>
+  <div class="math" id="donationTotals"></div>
+</div>
+
+<div class="card">
+  <h2>2. Where is it going — closest donation site</h2>
+  <p style="font-size:14px;">One tap. The button pings where the truck is right now and searches for food donation sites and food banks around that spot. There is no search bar for anybody to change — the search is locked to food donation / food banks, and that's all it ever looks up.</p>
+  <button onclick="findSites()">📍 Find donation sites near me</button>
+  <p id="gpsNote" style="font-size:13px;color:#55684c;margin-top:6px;">Nothing is listed until you tap — the sites that show up are the ones closest to you at that moment.</p>
+  <div id="mapBox" style="display:none;margin-top:10px;"><iframe id="mapFrame" title="Donation sites near you" style="width:100%;height:280px;border:0;border-radius:8px;" loading="lazy"></iframe></div>
+  <div id="dirBox"></div>
+  <div id="siteList"></div>
+</div>
+
+<div class="card">
+  <h2>3. Record the donation</h2>
+  <label>The confirmation number the food bank gives you</label>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <button type="button" onclick="document.getElementById('confirmPhotoCam').click()">📷 Take picture</button>
+    <button type="button" class="secondary" onclick="document.getElementById('confirmPhotoFile').click()">📁 Upload a photo</button>
+  </div>
+  <input type="file" id="confirmPhotoCam" accept="image/*" capture="environment" style="display:none;" onchange="handlePhoto(this, 'confirm')">
+  <input type="file" id="confirmPhotoFile" accept="image/*" style="display:none;" onchange="handlePhoto(this, 'confirm')">
+  <img id="confirmPhotoPreview" class="hidden" style="max-width:160px;border-radius:8px;margin-top:8px;">
+  <button onclick="recordDonation()">Record donation &amp; generate the paperwork</button>
+  <div id="statementBox" class="hidden">
+    <div class="statement" id="statementText"></div>
+    <p style="font-size:13px;color:#55684c;margin-top:8px;">In the real version, the food bank taps "confirm" on their side and that tap signs this statement. That statement is the exact document the tax law requires — generated automatically, every time, with the new numbers filled in.</p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>4. Company setup — entered ONCE</h2>
+  <label>Company name</label>
+  <input id="companyName" value="Aramark (trial)">
+  <label>Company tax ID (EIN)</label>
+  <input id="companyEin" placeholder="e.g. 12-3456789">
+  <button class="secondary" onclick="saveCompany()">Save company info</button>
+  <p style="font-size:13px;color:#55684c;margin-top:8px;">This is the "enter the paperwork once" step. After this, no driver ever fills out a form again — the system reuses this info on every donation and just changes the numbers.</p>
+</div>
+
+<div class="card">
+  <h2>Manager dashboard</h2>
+  <div class="totals">
+    <div class="total-box"><div class="num" id="tCount">0</div><div class="lbl">donations</div></div>
+    <div class="total-box"><div class="num" id="tPounds">0 lb</div><div class="lbl">food kept out of the trash</div></div>
+    <div class="total-box"><div class="num" id="tThrow">$0</div><div class="lbl">value if thrown out (cost only)</div></div>
+    <div class="total-box"><div class="num" id="tDonate">$0</div><div class="lbl">donation deduction value</div></div>
+  </div>
+  <div class="math" id="gainBox">Extra deduction value from donating instead of trashing: <span class="gain">$0</span></div>
+  <table id="logTable">
+    <thead><tr><th>Date</th><th>Items</th><th>Qty</th><th>Drop site</th><th>Deduction</th><th>Proof</th></tr></thead>
+    <tbody id="logBody"></tbody>
+  </table>
+  <button class="secondary" onclick="exportCSV()">Export log (CSV) — for accounting / payroll software</button>
+  <button class="warn" onclick="resetDemo()">Reset demo</button>
+</div>
+
+<script>
+var CATALOG = [
+  { name: "Bananas — case",            barcode: "100111", cost: 18.00, sell: 32.00, lbs: 40, per: 1 },
+  { name: "Apples — case",             barcode: "100222", cost: 22.00, sell: 38.00, lbs: 40, per: 1 },
+  { name: "Chef salad",                barcode: "100331", cost: 3.10,  sell: 6.50,  lbs: 1,  per: 1 },
+  { name: "Cobb salad",                barcode: "100332", cost: 3.40,  sell: 6.95,  lbs: 1,  per: 1 },
+  { name: "Burritos — box of 12",      barcode: "100444", cost: 14.00, sell: 27.00, lbs: 8,  per: 12 },
+  { name: "Breakfast burrito — sausage", barcode: "100445", cost: 1.60, sell: 3.50, lbs: 0.5, per: 1 },
+  { name: "Breakfast burrito — bacon",   barcode: "100446", cost: 1.60, sell: 3.50, lbs: 0.5, per: 1 },
+  { name: "Milk — crate of 16",        barcode: "100555", cost: 20.00, sell: 34.00, lbs: 34, per: 16 },
+  { name: "Sandwich tray",             barcode: "100666", cost: 11.00, sell: 21.00, lbs: 6,  per: 6 }
+];
+var SITES = [
+  { name: "Plateau Outreach — Enumclaw",   lat: 47.2043, lng: -121.9915, addr: "Enumclaw, WA" },
+  { name: "Auburn Food Bank",              lat: 47.3073, lng: -122.2285, addr: "Auburn, WA" },
+  { name: "Kent Food Bank",                lat: 47.3809, lng: -122.2348, addr: "Kent, WA" },
+  { name: "Salvation Army — Renton",       lat: 47.4829, lng: -122.2171, addr: "Renton, WA" },
+  { name: "Highline Area Food Bank",       lat: 47.4708, lng: -122.3465, addr: "Burien, WA" },
+  { name: "Hopelink — Bellevue",           lat: 47.6101, lng: -122.2015, addr: "Bellevue, WA" },
+  { name: "Nourish Pierce County",         lat: 47.2529, lng: -122.4443, addr: "Tacoma, WA" },
+  { name: "Thurston County Food Bank",     lat: 47.0343, lng: -122.8232, addr: "Lacey, WA" },
+  { name: "Sumner Community Food Bank",    lat: 47.2031, lng: -122.2359, addr: "Sumner, WA" }
+];
+var selectedItem = -1;
+var selectedSite = -1;
+var entries = [];
+var itemPhotoData = "";
+var confirmPhotoData = "";
+var log = [];
+try { log = JSON.parse(localStorage.getItem("frp_log") || "[]"); } catch (e) { log = []; }
+var customItems = [];
+try { customItems = JSON.parse(localStorage.getItem("frp_custom_items") || "[]"); } catch (e) { customItems = []; }
+for (var ci = 0; ci < customItems.length; ci++) CATALOG.push(customItems[ci]);
+
+function money(n) { return "$" + n.toFixed(2); }
+function donationValue(item, qty) {
+  var enhanced = item.cost + 0.5 * (item.sell - item.cost);
+  var capped = Math.min(enhanced, 2 * item.cost);
+  return capped * qty;
+}
+function throwValue(item, qty) { return item.cost * qty; }
+function effItem(it) {
+  var mode = document.getElementById("countBy").value;
+  if (mode === "each" && it.per > 1) {
+    return { cost: it.cost / it.per, sell: it.sell / it.per, lbs: it.lbs / it.per };
+  }
+  return { cost: it.cost, sell: it.sell, lbs: it.lbs };
+}
+
+function renderItems() {
+  var html = "";
+  for (var i = 0; i < CATALOG.length; i++) {
+    var it = CATALOG[i];
+    html += '<button class="item-btn' + (i === selectedItem ? ' selected' : '') + '" onclick="pickItem(' + i + ')">' +
+      it.name + '<small>Barcode ' + it.barcode + ' · cost ' + money(it.cost) + ' · sells for ' + money(it.sell) + ' · ' + it.lbs + ' lb' + (it.per > 1 ? ' · ' + it.per + ' per pack' : '') + '</small></button>';
+  }
+  document.getElementById("itemGrid").innerHTML = html;
+}
+function renderSites() {
+  var html = "";
+  for (var i = 0; i < SITES.length; i++) {
+    var s = SITES[i];
+    if (typeof s.distMi !== "number") continue;
+    html += '<div class="site' + (i === selectedSite ? ' selected' : '') + '" onclick="pickSite(' + i + ')"><strong>' + s.name + '</strong> — ' + s.distMi.toFixed(1) + ' mi<br><small>' + s.addr + ' · tap to pick this one · <a href="https://www.google.com/maps/dir/?api=1&destination=' + s.lat + ',' + s.lng + '" target="_blank" onclick="event.stopPropagation();">Get directions</a></small></div>';
+  }
+  document.getElementById("siteList").innerHTML = html;
+}
+function milesBetween(lat1, lng1, lat2, lng2) {
+  var R = 3958.8, dLat = (lat2 - lat1) * Math.PI / 180, dLng = (lng2 - lng1) * Math.PI / 180;
+  var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+function findSites() {
+  var note = document.getElementById("gpsNote");
+  if (!navigator.geolocation) { note.textContent = "This device/browser doesn't offer location. On the live site, the phone's GPS does this automatically."; return; }
+  note.textContent = "Asking the phone for your location…";
+  navigator.geolocation.getCurrentPosition(function (pos) {
+    var la = pos.coords.latitude, ln = pos.coords.longitude;
+    for (var i = 0; i < SITES.length; i++) SITES[i].distMi = milesBetween(la, ln, SITES[i].lat, SITES[i].lng);
+    SITES.sort(function (a, b) { return a.distMi - b.distMi; });
+    selectedSite = -1;
+    renderSites();
+    var frame = document.getElementById("mapFrame");
+    frame.src = "https://maps.google.com/maps?q=food%20bank%20food%20donation&ll=" + la + "," + ln + "&z=12&output=embed";
+    document.getElementById("mapBox").style.display = "block";
+    var closest = SITES[0];
+    document.getElementById("dirBox").innerHTML = '<a href="https://www.google.com/maps/dir/?api=1&destination=' + closest.lat + ',' + closest.lng + '" target="_blank" style="display:block;background:#1565c0;color:#fff;text-align:center;border-radius:8px;padding:13px 16px;font-size:16px;font-weight:700;text-decoration:none;margin-top:10px;">🧭 Directions to the closest: ' + closest.name + ' — ' + closest.distMi.toFixed(1) + ' mi</a>';
+    note.textContent = "Closest first — the blue button opens real directions to the nearest one. Tap a site in the list to pick a different one.";
+  }, function () {
+    note.textContent = "Location didn't come through. The phone has to allow location for whatever is showing this page — if the page downloaded as a file instead of opening in the browser, GPS can't work at all, and if it opened inside an app, that app needs its Location permission on. Allow it, then tap the button again.";
+  }, { timeout: 10000 });
+}
+function pickItem(i) { selectedItem = i; renderItems(); updateMath(); }
+function pickSite(i) { selectedSite = i; renderSites(); }
+function updateMath() {
+  var box = document.getElementById("mathBox");
+  if (selectedItem < 0) { box.textContent = "Pick an item to see the numbers."; return; }
+  var it = CATALOG[selectedItem];
+  var q = Math.max(1, parseInt(document.getElementById("qty").value || "1", 10));
+  var e = effItem(it);
+  var tv = throwValue(e, q), dv = donationValue(e, q);
+  box.innerHTML = "Throw it out: the company recovers <strong>" + money(tv) + "</strong> (cost only).<br>" +
+    "Donate it: the deduction is worth <strong>" + money(dv) + "</strong>.<br>" +
+    '<span class="gain">Donating is worth ' + money(dv - tv) + ' more on this one entry.</span>';
+}
+document.getElementById("qty").addEventListener("input", updateMath);
+document.getElementById("countBy").addEventListener("change", updateMath);
+
+function addItem() {
+  var name = document.getElementById("newItemName").value.trim();
+  var barcode = document.getElementById("newItemBarcode").value.trim();
+  var cost = parseFloat(document.getElementById("newItemCost").value);
+  var sell = parseFloat(document.getElementById("newItemSell").value);
+  var lbs = parseFloat(document.getElementById("newItemLbs").value);
+  var per = parseInt(document.getElementById("newItemPer").value, 10);
+  if (!name || isNaN(cost) || isNaN(sell)) { alert("Give the item a name, its cost, and what it sells for. The code number and weight help too."); return; }
+  var it = { name: name, barcode: barcode || "—", cost: cost, sell: sell, lbs: isNaN(lbs) ? 0 : lbs, per: isNaN(per) || per < 1 ? 1 : per };
+  CATALOG.push(it);
+  customItems.push(it);
+  localStorage.setItem("frp_custom_items", JSON.stringify(customItems));
+  document.getElementById("newItemName").value = "";
+  document.getElementById("newItemBarcode").value = "";
+  document.getElementById("newItemCost").value = "";
+  document.getElementById("newItemSell").value = "";
+  document.getElementById("newItemPer").value = "";
+  document.getElementById("newItemLbs").value = "";
+  renderItems();
+  alert("Added. It's in the catalog now — every driver sees it, and nobody has to type it again.");
+}
+
+function handlePhoto(input, which) {
+  var file = input.files && input.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    var img = new Image();
+    img.onload = function () {
+      var max = 320;
+      var scale = Math.min(1, max / Math.max(img.width, img.height));
+      var canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      var data = canvas.toDataURL("image/jpeg", 0.7);
+      if (which === "item") {
+        itemPhotoData = data;
+        var p = document.getElementById("itemPhotoPreview");
+        p.src = data; p.classList.remove("hidden");
+      } else {
+        confirmPhotoData = data;
+        var p2 = document.getElementById("confirmPhotoPreview");
+        p2.src = data; p2.classList.remove("hidden");
+      }
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function addEntry() {
+  if (selectedItem < 0) { alert("Pick (scan) an item first."); return; }
+  if (!itemPhotoData) {
+    if (!confirm("No picture attached to this item. In the real app the picture is the receipt — but this chat viewer can't reach your camera or files, so for testing you can add it anyway. It will be marked NO PHOTO. Add it?")) return;
+  }
+  var it = CATALOG[selectedItem];
+  var q = Math.max(1, parseInt(document.getElementById("qty").value || "1", 10));
+  var e = effItem(it);
+  var singles = document.getElementById("countBy").value === "each" && it.per > 1;
+  entries.push({
+    name: it.name + (singles ? " (singles)" : ""),
+    qty: q,
+    lbs: Math.round(e.lbs * q * 10) / 10,
+    throwV: throwValue(e, q),
+    donateV: donationValue(e, q),
+    bestBy: document.getElementById("bestBy").value || "n/a",
+    photo: itemPhotoData
+  });
+  itemPhotoData = "";
+  document.getElementById("itemPhotoCam").value = "";
+  document.getElementById("itemPhotoFile").value = "";
+  document.getElementById("itemPhotoPreview").classList.add("hidden");
+  document.getElementById("qty").value = "1";
+  renderEntries();
+}
+
+function removeEntry(i) {
+  entries.splice(i, 1);
+  renderEntries();
+}
+
+function renderEntries() {
+  var html = "";
+  var tp = 0, tt = 0, td = 0;
+  for (var i = 0; i < entries.length; i++) {
+    var en = entries[i];
+    html += '<div class="entry">' + (en.photo ? '<img src="' + en.photo + '">' : '<div style="width:52px;height:52px;border-radius:6px;background:#fbe9e7;color:#b71c1c;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;">NO PHOTO</div>') + '<div class="txt"><strong>' + en.qty + ' × ' + en.name + '</strong><br>' +
+      en.lbs + ' lb · deduction ' + money(en.donateV) + ' (throw-out value ' + money(en.throwV) + ')</div>' +
+      '<button class="small warn" onclick="removeEntry(' + i + ')">Remove</button></div>';
+    tp += en.lbs; tt += en.throwV; td += en.donateV;
+  }
+  document.getElementById("entryList").innerHTML = html;
+  var box = document.getElementById("donationTotals");
+  if (!entries.length) { box.textContent = "Nothing in this donation yet."; return; }
+  box.innerHTML = "This donation: <strong>" + entries.length + " item" + (entries.length > 1 ? "s" : "") + "</strong>, " + (Math.round(tp * 10) / 10) + " lb.<br>" +
+    "Throw it all out: <strong>" + money(tt) + "</strong> · Donate it: <strong>" + money(td) + "</strong>.<br>" +
+    '<span class="gain">Donating is worth ' + money(td - tt) + ' more on this donation.</span>';
+}
+
+function saveCompany() {
+  localStorage.setItem("frp_company", document.getElementById("companyName").value);
+  localStorage.setItem("frp_ein", document.getElementById("companyEin").value);
+  alert("Company info saved. It's entered once and reused on every donation from here on.");
+}
+
+function recordDonation() {
+  if (!entries.length) { alert("Add at least one item to the donation first — each item with its picture."); return; }
+  if (selectedSite < 0) { alert("Pick a drop site first."); return; }
+  var company = document.getElementById("companyName").value || "Company";
+  var ein = document.getElementById("companyEin").value || "(EIN on file)";
+  var today = new Date().toLocaleDateString("en-US");
+  var tp = 0, tt = 0, td = 0, tq = 0, lines = "", photos = [];
+  for (var i = 0; i < entries.length; i++) {
+    var en = entries[i];
+    tp += en.lbs; tt += en.throwV; td += en.donateV; tq += en.qty;
+    if (en.photo) photos.push(en.photo);
+    lines += "  · " + en.qty + " × " + en.name + " (" + en.lbs + " lb), best-by " + en.bestBy + (en.photo ? " — photo on file\n" : " — NO PHOTO ON FILE\n");
+  }
+  var summary = entries.length === 1 ? entries[0].name : entries[0].name + " +" + (entries.length - 1) + " more";
+  var rec = {
+    date: today, item: summary, qty: tq, site: SITES[selectedSite].name,
+    lbs: Math.round(tp * 10) / 10, throwV: tt, donateV: td,
+    photos: photos, photoConfirm: confirmPhotoData
+  };
+  log.push(rec);
+  localStorage.setItem("frp_log", JSON.stringify(log));
+  var st = "WRITTEN STATEMENT — FOOD DONATION\n" +
+    "Donor: " + company + " · EIN " + ein + "\n" +
+    "Recipient: " + rec.site + "\n" +
+    "Date: " + today + "\n" +
+    "Donated:\n" + lines +
+    "Total: " + rec.lbs + " lb.\n" +
+    "The recipient organization confirms the food will be used solely for the care of the ill, the needy, or infants, and will not be transferred in exchange for money, other property, or services.\n" +
+    "Proof: a photo of every donated item belongs on file with this record — any item above marked NO PHOTO is missing its proof." + (confirmPhotoData ? " A photo of the food bank's confirmation number is on file too." : " (Confirmation-number photo not attached.)") + "\n" +
+    "Deduction value (enhanced, IRC 170(e)(3)): " + money(rec.donateV) + " · Throw-out value was: " + money(rec.throwV);
+  document.getElementById("statementText").textContent = st;
+  document.getElementById("statementBox").classList.remove("hidden");
+  entries = [];
+  renderEntries();
+  renderLog();
+  confirmPhotoData = "";
+  document.getElementById("confirmPhotoCam").value = "";
+  document.getElementById("confirmPhotoFile").value = "";
+  document.getElementById("confirmPhotoPreview").classList.add("hidden");
+}
+
+function renderLog() {
+  var body = "", tc = 0, tp = 0, tt = 0, td = 0;
+  for (var i = 0; i < log.length; i++) {
+    var r = log[i];
+    var proof = "";
+    var ph = r.photos || (r.photoItem ? [r.photoItem] : []);
+    for (var j = 0; j < ph.length; j++) proof += '<img src="' + ph[j] + '" style="width:44px;border-radius:4px;"> ';
+    if (r.photoConfirm) proof += '<img src="' + r.photoConfirm + '" style="width:44px;border-radius:4px;">';
+    if (!proof) proof = "—";
+    body += "<tr><td>" + r.date + "</td><td>" + r.item + "</td><td>" + r.qty + "</td><td>" + r.site + "</td><td>" + money(r.donateV) + "</td><td>" + proof + "</td></tr>";
+    tc++; tp += r.lbs; tt += r.throwV; td += r.donateV;
+  }
+  document.getElementById("logBody").innerHTML = body;
+  document.getElementById("tCount").textContent = tc;
+  document.getElementById("tPounds").textContent = (Math.round(tp * 10) / 10) + " lb";
+  document.getElementById("tThrow").textContent = money(tt);
+  document.getElementById("tDonate").textContent = money(td);
+  document.getElementById("gainBox").innerHTML = 'Extra deduction value from donating instead of trashing: <span class="gain">' + money(td - tt) + '</span>';
+}
+
+function exportCSV() {
+  var rows = ["date,items,qty,drop_site,pounds,throw_out_value,donation_deduction_value,photos_of_items,photo_of_confirmation_number"];
+  for (var i = 0; i < log.length; i++) {
+    var r = log[i];
+    var ph = r.photos || (r.photoItem ? [r.photoItem] : []);
+    rows.push([r.date, '"' + r.item + '"', r.qty, '"' + r.site + '"', r.lbs, r.throwV.toFixed(2), r.donateV.toFixed(2), ph.length, r.photoConfirm ? "yes" : "no"].join(","));
+  }
+  var blob = new Blob([rows.join("\n")], { type: "text/csv" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "donation-log.csv";
+  a.click();
+}
+
+function resetDemo() {
+  log = [];
+  entries = [];
+  localStorage.removeItem("frp_log");
+  document.getElementById("statementBox").classList.add("hidden");
+  renderEntries();
+  renderLog();
+}
+
+var savedCompany = localStorage.getItem("frp_company");
+if (savedCompany) document.getElementById("companyName").value = savedCompany;
+var savedEin = localStorage.getItem("frp_ein");
+if (savedEin) document.getElementById("companyEin").value = savedEin;
+renderItems();
+renderSites();
+renderEntries();
+renderLog();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "background_color": "#f4f6f0",
+  "description": "Turning trash to treasure: scan a case, drop it at the nearest food bank, and the donation paperwork writes itself.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "icon-512.png",
+      "type": "image/png"
+    }
+  ],
+  "name": "End of Route \u2014 Food Donation",
+  "orientation": "portrait",
+  "scope": ".",
+  "short_name": "End of Route",
+  "start_url": ".",
+  "theme_color": "#2e7d32"
+}
