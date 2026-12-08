@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EQ Live — Earthquakes near you</title>
+<style>
+  body { font-family: sans-serif; max-width: 640px; margin: 2em auto; padding: 0 1em; }
+  button { font-size: 1.1em; padding: 0.6em 1.2em; cursor: pointer; margin: 0.3em 0.3em 0.3em 0; }
+  button:disabled { opacity: 0.5; cursor: wait; }
+  button.on { background: #2e7d32; color: #fff; }
+  label { display: block; margin: 0.6em 0; }
+  input { font-size: 1.1em; width: 5em; padding: 0.2em; }
+  #status { margin: 1em 0; font-weight: bold; }
+  #quakes li, #history li { margin: 0.5em 0; }
+  .mag { font-weight: bold; }
+  .note { color: #555; font-size: 0.9em; }
+  .tabs button { font-size: 1em; padding: 0.5em 0.8em; }
+  .tabs button.active { background: #1565c0; color: #fff; }
+  .credit { color: #555; font-size: 0.9em; border-top: 1px solid #ccc; margin-top: 2em; padding-top: 1em; }
+</style>
+</head>
+<body>
+<h1>EQ Live</h1>
+<p>Live earthquakes from the U.S. Geological Survey. Set your size and distance, then check.</p>
+
+<label>Only show magnitude <input id="minmag" type="number" value="4.0" min="0" step="0.1"> and up</label>
+<label>Check within <input id="radius" type="number" value="100" min="1"> miles of me</label>
+<p class="note">Your settings are saved on this phone, so they are still here next time you open the app.</p>
+
+<button id="locate">Use my location</button>
+<span id="locstatus" class="note">Location not set yet — distance filter is off until you tap this.</span>
+<br>
+<button id="notify">Turn on notifications</button>
+<span id="notifystatus" class="note">Notifications off.</span>
+<br>
+<button id="check">Check for quakes</button>
+<button id="save">Save settings</button>
+<span id="savestatus" class="note"></span>
+
+<div class="tabs">
+  <p>
+    <button id="tab-latest" class="active">Latest quakes</button>
+    <button id="tab-big">Big quakes this month</button>
+    <button id="tab-history">My alerts</button>
+  </p>
+</div>
+
+<p id="status"></p>
+<ul id="quakes"></ul>
+<div id="historywrap" style="display:none">
+  <p class="note">Quakes that matched your settings when you checked. Newest first. Saved on this phone.</p>
+  <ul id="history"></ul>
+  <button id="clearhistory">Clear my alert history</button>
+</div>
+
+<p class="credit">Earthquake data from the U.S. Geological Survey (earthquake.usgs.gov). NorthStar Apps &amp; Games is not affiliated with or endorsed by the USGS.</p>
+<p class="note">Web demo — not the Play Store version.</p>
+
+<script>
+var radiusInput = document.querySelector("#radius");
+var minMagInput = document.querySelector("#minmag");
+var locateButton = document.querySelector("#locate");
+var locStatus = document.querySelector("#locstatus");
+var notifyButton = document.querySelector("#notify");
+var notifyStatus = document.querySelector("#notifystatus");
+var checkButton = document.querySelector("#check");
+var saveButton = document.querySelector("#save");
+var saveStatus = document.querySelector("#savestatus");
+var status = document.querySelector("#status");
+var list = document.querySelector("#quakes");
+var historyWrap = document.querySelector("#historywrap");
+var historyList = document.querySelector("#history");
+var clearHistoryButton = document.querySelector("#clearhistory");
+var tabLatest = document.querySelector("#tab-latest");
+var tabBig = document.querySelector("#tab-big");
+var tabHistory = document.querySelector("#tab-history");
+
+var userLat = null;
+var userLon = null;
+var view = "latest"; // "latest", "big", or "history"
+var lastMatches = [];
+
+// Load saved settings
+try {
+    var saved = JSON.parse(localStorage.getItem("eqlive-settings") || "null");
+    if (saved) {
+        if (saved.minMag !== undefined) { minMagInput.value = saved.minMag; }
+        if (saved.radius !== undefined) { radiusInput.value = saved.radius; }
+        if (saved.notifyOn) { updateNotifyButton(); }
+    }
+} catch (e) { /* saved settings were bad; keep the defaults */ }
+
+function getSettings() {
+    var radius = parseFloat(radiusInput.value);
+    var minMag = parseFloat(minMagInput.value);
+    if (isNaN(radius) || radius < 1) { radius = 100; }
+    if (isNaN(minMag) || minMag < 0) { minMag = 0; }
+    return { radius: radius, minMag: minMag };
+}
+
+function milesBetween(lat1, lon1, lat2, lon2) {
+    var R = 3958.8;
+    var dLat = (lat2 - lat1) * Math.PI / 180;
+    var dLon = (lon2 - lon1) * Math.PI / 180;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+function quakeItemHTML(q, dist) {
+    var p = q.properties;
+    var when = new Date(p.time).toLocaleString();
+    var mag = (p.mag === null) ? "?" : p.mag.toFixed(1);
+    var distText = (dist === null || dist === undefined) ? "" : " — " + Math.round(dist) + " miles away";
+    return '<span class="mag">M' + mag + '</span> — ' +
+        p.place + distText + ' — ' + when +
+        ' <a href="' + p.url + '" target="_blank">details</a>';
+}
+
+function filterQuakes(all, settings) {
+    var matches = [];
+    all.forEach(function (q) {
+        var p = q.properties;
+        if (p.mag === null || p.mag < settings.minMag) { return; }
+        var dist = null;
+        if (userLat !== null) {
+            dist = milesBetween(userLat, userLon, q.geometry.coordinates[1], q.geometry.coordinates[0]);
+            if (dist > settings.radius) { return; }
+        }
+        matches.push({ q: q, dist: dist });
+    });
+    return matches;
+}
+
+// Save matching quakes to alert history (newest first, no repeats, keep 50)
+function saveToHistory(matches) {
+    var history = loadHistory();
+    var seen = {};
+    history.forEach(function (h) { seen[h.id] = true; });
+    var added = 0;
+    matches.forEach(function (m) {
+        var id = m.q.id;
+        if (seen[id]) { return; }
+        seen[id] = true;
+        history.unshift({
+            id: id,
+            mag: m.q.properties.mag,
+            place: m.q.properties.place,
+            time: m.q.properties.time,
+            url: m.q.properties.url,
+            dist: (m.dist === null) ? null : Math.round(m.dist)
+        });
+        added++;
+    });
+    history = history.slice(0, 50);
+    try { localStorage.setItem("eqlive-history", JSON.stringify(history)); } catch (e) {}
+    return added;
+}
+
+function loadHistory() {
+    try { return JSON.parse(localStorage.getItem("eqlive-history") || "[]"); }
+    catch (e) { return []; }
+}
+
+function showHistory() {
+    var history = loadHistory();
+    historyList.innerHTML = "";
+    if (history.length === 0) {
+        status.textContent = "No saved alerts yet. Check for quakes and any that match your settings will show up here.";
+    } else {
+        status.textContent = history.length + " saved alert" + (history.length === 1 ? "" : "s") + ". Newest first.";
+        history.forEach(function (h) {
+            var item = document.createElement("li");
+            var when = new Date(h.time).toLocaleString();
+            var distText = (h.dist === null) ? "" : " — " + h.dist + " miles away";
+            item.innerHTML = '<span class="mag">M' + h.mag.toFixed(1) + '</span> — ' +
+                h.place + distText + ' — ' + when +
+                ' <a href="' + h.url + '" target="_blank">details</a>';
+            historyList.appendChild(item);
+        });
+    }
+}
+
+function setView(v) {
+    view = v;
+    tabLatest.className = (v === "latest") ? "active" : "";
+    tabBig.className = (v === "big") ? "active" : "";
+    tabHistory.className = (v === "history") ? "active" : "";
+    historyWrap.style.display = (v === "history") ? "block" : "none";
+    list.style.display = (v === "history") ? "none" : "block";
+    if (v === "history") { showHistory(); }
+    else if (v === "big") { loadBigQuakes(); }
+    else { showMatches(lastMatches, "latest"); }
+}
+
+function showMatches(matches, label) {
+    var settings = getSettings();
+    var shown = matches.slice(0, 25);
+    if (label === "latest") {
+        status.textContent = matches.length + " quakes above M" + settings.minMag.toFixed(1) +
+            (userLat !== null ? " within " + settings.radius + " miles" : " (no location set, showing all)") +
+            " in the last day. Showing the newest " + shown.length + ".";
+    }
+    list.innerHTML = "";
+    if (shown.length === 0) {
+        var item = document.createElement("li");
+        item.textContent = "Nothing found. Try a lower magnitude or a wider distance.";
+        list.appendChild(item);
+        return;
+    }
+    shown.forEach(function (m) {
+        var item = document.createElement("li");
+        item.innerHTML = quakeItemHTML(m.q, m.dist);
+        list.appendChild(item);
+    });
+}
+
+function loadBigQuakes() {
+    status.textContent = "Loading the big quakes from this month…";
+    list.innerHTML = "";
+    fetch("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/significant_month.geojson")
+        .then(function (response) { return response.json(); })
+        .then(function (data) {
+            var all = data.features.slice();
+            all.sort(function (a, b) { return b.properties.time - a.properties.time; });
+            status.textContent = all.length + " big quakes this month (the USGS picks these). Newest first.";
+            all.slice(0, 25).forEach(function (q) {
+                var item = document.createElement("li");
+                item.innerHTML = quakeItemHTML(q, null);
+                list.appendChild(item);
+            });
+            if (all.length === 0) {
+                status.textContent = "No big quakes this month. Good news.";
+            }
+        })
+        .catch(function () {
+            status.textContent = "Could not reach the USGS feed. Check your connection and try again.";
+        });
+}
+
+locateButton.onclick = function () {
+    if (!navigator.geolocation) {
+        locStatus.textContent = "This browser doesn't share location.";
+        return;
+    }
+    locStatus.textContent = "Getting your location…";
+    navigator.geolocation.getCurrentPosition(function (pos) {
+        userLat = pos.coords.latitude;
+        userLon = pos.coords.longitude;
+        locStatus.textContent = "Your location: " + userLat.toFixed(3) + ", " + userLon.toFixed(3);
+    }, function () {
+        locStatus.textContent = "Couldn't get your location. Distance filter stays off.";
+    });
+};
+
+function updateNotifyButton() {
+    if (("Notification" in window) && Notification.permission === "granted") {
+        notifyButton.textContent = "Notifications on — tap to turn off";
+        notifyButton.className = "on";
+        notifyStatus.textContent = "On. You will get one notice per check when quakes match.";
+    } else {
+        notifyButton.textContent = "Turn on notifications";
+        notifyButton.className = "";
+        notifyStatus.textContent = "Notifications off.";
+    }
+}
+
+notifyButton.onclick = function () {
+    if (!("Notification" in window)) {
+        notifyStatus.textContent = "This browser doesn't do notifications.";
+        return;
+    }
+    if (Notification.permission === "granted") {
+        // There is no way for a web page to turn off a granted permission,
+        // so say so plainly instead of faking a toggle.
+        notifyStatus.textContent = "Notifications are already on in this browser. To turn them off, change the site setting in your browser.";
+        return;
+    }
+    Notification.requestPermission().then(function (p) {
+        updateNotifyButton();
+        if (p !== "granted") {
+            notifyStatus.textContent = "Notifications not allowed.";
+        }
+    });
+};
+updateNotifyButton();
+
+saveButton.onclick = function () {
+    var settings = getSettings();
+    settings.notifyOn = (("Notification" in window) && Notification.permission === "granted");
+    try {
+        localStorage.setItem("eqlive-settings", JSON.stringify(settings));
+        saveStatus.textContent = "Saved.";
+    } catch (e) {
+        saveStatus.textContent = "Could not save on this phone.";
+    }
+};
+
+checkButton.onclick = function () {
+    checkButton.disabled = true;
+    status.textContent = "Checking…";
+    var settings = getSettings();
+    fetch("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson")
+        .then(function (response) { return response.json(); })
+        .then(function (data) {
+            var all = data.features.slice();
+            all.sort(function (a, b) { return b.properties.time - a.properties.time; });
+            lastMatches = filterQuakes(all, settings);
+            var added = saveToHistory(lastMatches);
+            setView("latest");
+            if (added > 0) {
+                status.textContent += " " + added + " new one" + (added === 1 ? "" : "s") + " saved to My alerts.";
+            }
+            if (lastMatches.length > 0 && ("Notification" in window) && Notification.permission === "granted") {
+                new Notification("EQ Live", {
+                    body: lastMatches.length + " quakes above M" + settings.minMag.toFixed(1) +
+                        (userLat !== null ? " within " + settings.radius + " miles of you." : ".")
+                });
+            }
+            checkButton.disabled = false;
+        })
+        .catch(function () {
+            status.textContent = "Could not reach the USGS feed. Check your connection and try again.";
+            checkButton.disabled = false;
+        });
+};
+
+clearHistoryButton.onclick = function () {
+    try { localStorage.removeItem("eqlive-history"); } catch (e) {}
+    showHistory();
+};
+
+tabLatest.onclick = function () { setView("latest"); };
+tabBig.onclick = function () { setView("big"); };
+tabHistory.onclick = function () { setView("history"); };
+</script>
+</body>
+</html>
