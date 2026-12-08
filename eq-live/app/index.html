@@ -18,9 +18,13 @@
   .tabs button { font-size: 1em; padding: 0.5em 0.8em; }
   .tabs button.active { background: #1565c0; color: #fff; }
   .credit { color: #555; font-size: 0.9em; border-top: 1px solid #ccc; margin-top: 2em; padding-top: 1em; }
+  #ghostlayer { position: fixed; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; }
+  .ghost { position: absolute; font-weight: bold; color: #2e7d32; opacity: 0.07; white-space: nowrap; user-select: none; letter-spacing: 0.08em; }
+  .ghost.vert { writing-mode: vertical-rl; }
 </style>
 </head>
 <body>
+<div id="ghostlayer" aria-hidden="true"></div>
 <h1>EQ Live</h1>
 <p>Live earthquakes from the U.S. Geological Survey. Set your size and distance, then check.</p>
 
@@ -406,6 +410,57 @@ clearHistoryButton.onclick = function () {
 tabLatest.onclick = function () { setView("latest"); };
 tabBig.onclick = function () { setView("big"); };
 tabHistory.onclick = function () { setView("history"); };
+</script>
+<script>
+// Ghost PREVIEW watermarks drifting behind the page, screensaver style.
+// This is the free web preview; the word rides along in every screenshot.
+(function () {
+    var layer = document.getElementById("ghostlayer");
+    if (!layer) { return; }
+    var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var words = [];
+    function make(vertical, size) {
+        var el = document.createElement("div");
+        el.className = "ghost" + (vertical ? " vert" : "");
+        el.textContent = "PREVIEW";
+        el.style.fontSize = size + "px";
+        layer.appendChild(el);
+        words.push({
+            el: el,
+            x: Math.random() * Math.max(1, window.innerWidth - 240),
+            y: Math.random() * Math.max(1, window.innerHeight - 120),
+            vx: (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.45),
+            vy: (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.45)
+        });
+    }
+    make(false, 92);
+    make(false, 60);
+    make(true, 92);
+    make(true, 60);
+    function place(w) {
+        w.el.style.left = w.x + "px";
+        w.el.style.top = w.y + "px";
+    }
+    words.forEach(place);
+    if (reduceMotion) { return; }
+    function step() {
+        var W = window.innerWidth;
+        var H = window.innerHeight;
+        words.forEach(function (w) {
+            w.x += w.vx;
+            w.y += w.vy;
+            var bw = w.el.offsetWidth;
+            var bh = w.el.offsetHeight;
+            if (w.x < 0) { w.x = 0; w.vx = Math.abs(w.vx); }
+            if (w.y < 0) { w.y = 0; w.vy = Math.abs(w.vy); }
+            if (w.x + bw > W) { w.x = Math.max(0, W - bw); w.vx = -Math.abs(w.vx); }
+            if (w.y + bh > H) { w.y = Math.max(0, H - bh); w.vy = -Math.abs(w.vy); }
+            place(w);
+        });
+        requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+})();
 </script>
 </body>
 </html>
