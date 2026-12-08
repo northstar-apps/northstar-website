@@ -1,0 +1,60 @@
+/* NorthStar Apps & Games — arcade stylesheet */
+:root{
+  --bg:#0b0b1e; --panel:#171736; --panel2:#1f1f42; --ink:#f2f2ff; --dim:#a7a7d0;
+  --neon:#00e5ff; --pink:#ff2e88; --gold:#ffd23f; --green:#3dff73; --purple:#8b5cf6;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:Verdana,Geneva,Tahoma,sans-serif;line-height:1.55}
+a{color:var(--neon)}
+header.site{background:#07071a;border-bottom:4px solid var(--pink);padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header.site img.logo{height:64px;width:auto}
+header.site .brand{font-family:"Courier New",monospace;font-weight:bold;font-size:1.35rem;letter-spacing:1px;color:#fff;text-transform:uppercase}
+header.site .brand span{color:var(--gold)}
+nav.main{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+nav.main a{color:var(--ink);text-decoration:none;font-family:"Courier New",monospace;font-weight:bold;font-size:.85rem;text-transform:uppercase;padding:8px 12px;border:2px solid var(--purple);border-radius:4px;background:var(--panel)}
+nav.main a:hover{background:var(--purple);color:#fff}
+.hero{position:relative;text-align:center}
+.hero img.heroimg{width:100%;max-height:560px;object-fit:cover;display:block}
+.hero .overlay{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:24px 16px 30px;background:linear-gradient(to top,rgba(5,5,20,.88) 0%,rgba(5,5,20,.25) 45%,rgba(5,5,20,0) 70%)}
+.hero h1{font-family:"Courier New",monospace;font-size:2.4rem;letter-spacing:2px;text-transform:uppercase;color:#fff;text-shadow:3px 3px 0 var(--pink),-2px -2px 0 var(--neon)}
+.hero .tagline{max-width:820px;margin-top:12px;font-size:1.05rem;color:#fff;text-shadow:1px 1px 3px #000}
+.marquee{background:var(--pink);color:#fff;font-family:"Courier New",monospace;font-weight:bold;text-transform:uppercase;letter-spacing:2px;padding:7px 0;text-align:center;font-size:.9rem}
+main{max-width:1180px;margin:0 auto;padding:28px 16px 40px}
+section.blk{margin-bottom:42px}
+h2.sec{font-family:"Courier New",monospace;text-transform:uppercase;letter-spacing:2px;font-size:1.5rem;color:var(--gold);border-bottom:3px solid var(--neon);padding-bottom:6px;margin-bottom:8px}
+p.secnote{color:var(--dim);margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.card{background:var(--panel);border:2px solid var(--panel2);border-top:5px solid var(--purple);border-radius:8px;padding:14px}
+.card h3{font-size:1.05rem;margin-bottom:6px;color:#fff}
+.card p{color:var(--dim);font-size:.92rem}
+.badge{display:inline-block;font-family:"Courier New",monospace;font-size:.68rem;font-weight:bold;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border-radius:3px;margin-bottom:8px}
+.badge.live{background:var(--green);color:#04150a}
+.badge.preview{background:#33335e;color:var(--dim)}
+.badge.soon{background:var(--gold);color:#241a00}
+a.playbtn{display:inline-block;margin-top:10px;background:var(--pink);color:#fff;text-decoration:none;font-family:"Courier New",monospace;font-weight:bold;text-transform:uppercase;letter-spacing:1px;padding:9px 18px;border-radius:4px;border-bottom:4px solid #a1124e}
+a.playbtn:hover{background:#ff5aa2}
+.card.live{border-top-color:var(--green)}
+footer.site{background:#07071a;border-top:4px solid var(--neon);padding:24px 16px;text-align:center;color:var(--dim);font-size:.88rem}
+footer.site nav{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
+footer.site a{color:var(--dim)}
+.pagehead{padding:34px 16px 6px;text-align:center}
+.pagehead h1{font-family:"Courier New",monospace;text-transform:uppercase;letter-spacing:2px;color:#fff;font-size:2rem;text-shadow:2px 2px 0 var(--pink)}
+.prose{max-width:820px;margin:0 auto}
+.prose h2{font-family:"Courier New",monospace;color:var(--gold);text-transform:uppercase;letter-spacing:1px;margin:26px 0 8px;font-size:1.2rem}
+.prose p,.prose li{color:#d8d8f2;margin-bottom:10px}
+.prose ul{margin-left:22px}
+table.merch{width:100%;border-collapse:collapse}
+.buybtn{background:#33335e;color:var(--dim);border:2px solid var(--purple);border-radius:4px;font-family:"Courier New",monospace;font-weight:bold;text-transform:uppercase;padding:8px 16px;cursor:not-allowed}
+.price{color:var(--gold);font-weight:bold}
+.faq{background:var(--panel);border:2px solid var(--panel2);border-radius:8px;padding:14px;margin-bottom:12px}
+.faq h3{color:#fff;margin-bottom:5px;font-size:1rem}
+.faq p{color:var(--dim);font-size:.94rem}
+/* App listing pages */
+a.openbtn{display:inline-block;margin-top:16px;background:var(--green);color:#04150a;text-decoration:none;font-family:"Courier New",monospace;font-weight:bold;text-transform:uppercase;letter-spacing:1px;font-size:1.15rem;padding:14px 34px;border-radius:4px;border-bottom:5px solid #1d8a3a}
+a.openbtn:hover{background:#6dff92}
+.hero .appone{max-width:820px;margin-top:10px;font-size:1.05rem;color:#fff;text-shadow:1px 1px 3px #000}
+.gallery{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 14px;scroll-snap-type:x mandatory}
+.gallery figure{flex:0 0 320px;scroll-snap-align:start;background:var(--panel);border:2px solid var(--panel2);border-top:5px solid var(--neon);border-radius:8px;overflow:hidden}
+.gallery img{width:100%;height:200px;object-fit:cover;display:block}
+.gallery figcaption{padding:10px 12px;color:var(--dim);font-size:.9rem}
+.backlink{display:inline-block;margin-bottom:18px;font-family:"Courier New",monospace;font-weight:bold;text-transform:uppercase;letter-spacing:1px;font-size:.85rem}
