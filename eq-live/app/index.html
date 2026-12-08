@@ -31,6 +31,12 @@
 <button id="locate">Use my location</button>
 <span id="locstatus" class="note">Location not set yet — distance filter is off until you tap this.</span>
 <br>
+<label>Or set it by hand — ZIP code, area code, city, state, or province
+<input id="place" type="text" style="width:14em" placeholder="e.g. 98022, Seattle, Ontario">
+</label>
+<button id="useplace">Use this place</button>
+<span id="placestatus" class="note"></span>
+<br>
 <button id="notify">Turn on notifications</button>
 <span id="notifystatus" class="note">Notifications off.</span>
 <br>
@@ -62,6 +68,9 @@ var radiusInput = document.querySelector("#radius");
 var minMagInput = document.querySelector("#minmag");
 var locateButton = document.querySelector("#locate");
 var locStatus = document.querySelector("#locstatus");
+var placeInput = document.querySelector("#place");
+var usePlaceButton = document.querySelector("#useplace");
+var placeStatus = document.querySelector("#placestatus");
 var notifyButton = document.querySelector("#notify");
 var notifyStatus = document.querySelector("#notifystatus");
 var checkButton = document.querySelector("#check");
@@ -88,6 +97,12 @@ try {
         if (saved.minMag !== undefined) { minMagInput.value = saved.minMag; }
         if (saved.radius !== undefined) { radiusInput.value = saved.radius; }
         if (saved.notifyOn) { updateNotifyButton(); }
+        if (saved.lat !== undefined && saved.lat !== null) {
+            userLat = saved.lat;
+            userLon = saved.lon;
+            placeName = saved.placeName || null;
+            locStatus.textContent = "Your location: " + (saved.placeName || (userLat.toFixed(3) + ", " + userLon.toFixed(3)));
+        }
     }
 } catch (e) { /* saved settings were bad; keep the defaults */ }
 
@@ -249,10 +264,63 @@ locateButton.onclick = function () {
     navigator.geolocation.getCurrentPosition(function (pos) {
         userLat = pos.coords.latitude;
         userLon = pos.coords.longitude;
+        placeName = null;
         locStatus.textContent = "Your location: " + userLat.toFixed(3) + ", " + userLon.toFixed(3);
     }, function () {
         locStatus.textContent = "Couldn't get your location. Distance filter stays off.";
     });
+};
+
+var placeName = null;
+
+function setPlace(lat, lon, name) {
+    userLat = lat;
+    userLon = lon;
+    placeName = name;
+    placeStatus.textContent = "";
+    locStatus.textContent = "Your location: " + name;
+}
+
+usePlaceButton.onclick = function () {
+    var text = placeInput.value.replace(/^\s+|\s+$/g, "");
+    if (!text) {
+        placeStatus.textContent = "Type a ZIP code, area code, city, state, or province first.";
+        return;
+    }
+    placeStatus.textContent = "Looking up " + text + "…";
+    usePlaceButton.disabled = true;
+    var done = function () { usePlaceButton.disabled = false; };
+    // Look the place up on OpenStreetMap (free, no key needed).
+    fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(text))
+        .then(function (response) { return response.json(); })
+        .then(function (results) {
+            if (results && results.length > 0) {
+                setPlace(parseFloat(results[0].lat), parseFloat(results[0].lon), results[0].display_name);
+                done();
+                return;
+            }
+            // A plain 5-digit ZIP sometimes needs the ZIP lookup instead.
+            if (/^\d{5}$/.test(text)) {
+                return fetch("https://api.zippopotam.us/us/" + text)
+                    .then(function (response) { return response.json(); })
+                    .then(function (data) {
+                        var p = data.places[0];
+                        setPlace(parseFloat(p.latitude), parseFloat(p.longitude),
+                            p["place name"] + ", " + p["state abbreviation"] + " " + text);
+                        done();
+                    })
+                    .catch(function () {
+                        placeStatus.textContent = "Couldn't find that ZIP code. Check it and try again.";
+                        done();
+                    });
+            }
+            placeStatus.textContent = "Couldn't find that. Try a ZIP code, city, state, or province.";
+            done();
+        })
+        .catch(function () {
+            placeStatus.textContent = "Couldn't look that up. Check your connection and try again.";
+            done();
+        });
 };
 
 function updateNotifyButton() {
@@ -290,6 +358,9 @@ updateNotifyButton();
 saveButton.onclick = function () {
     var settings = getSettings();
     settings.notifyOn = (("Notification" in window) && Notification.permission === "granted");
+    settings.lat = userLat;
+    settings.lon = userLon;
+    settings.placeName = placeName;
     try {
         localStorage.setItem("eqlive-settings", JSON.stringify(settings));
         saveStatus.textContent = "Saved.";
